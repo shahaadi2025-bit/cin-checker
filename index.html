@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M&A Deal Screener</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#141821;--mut:#6b7280;--line:#e5e7eb;--acc:#2454e6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1217;--card:#181c24;--fg:#e8eaee;--mut:#9aa3b2;--line:#2a303b;--acc:#6f95ff}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:17px;margin:0;flex:1}main{max-width:1000px;margin:0 auto;padding:20px}
+input,button,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.tab{background:none;color:var(--mut);border-radius:0;border-bottom:2px solid transparent}
+button.tab.on{color:var(--fg);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:120px;background:var(--line)}
+.err{color:#d33;padding:8px 0}.mut{color:var(--mut)}.kpi{display:flex;gap:24px;flex-wrap:wrap}.kpi div b{display:block;font-size:20px}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>M&amp;A Deal Screener</h1>
+  <label style="flex-direction:row;align-items:center">API&nbsp;<input id="api" value="http://localhost:8000" size="28"></label>
+</header>
+<main>
+  <div>
+    <button class="tab on" data-t="screen">Screen</button>
+    <button class="tab" data-t="dcf">DCF</button>
+    <button class="tab" data-t="deal">Accretion / Dilution</button>
+  </div>
+
+  <section id="screen" class="card">
+    <div class="row">
+      <label style="flex:1">Tickers (comma-separated)<input id="tk" value="MSFT,ORCL,CRM,ADBE,SAP,NOW,INTU"></label>
+      <button onclick="runScreen()">Rank targets</button>
+    </div>
+    <div id="sOut"></div>
+  </section>
+
+  <section id="dcf" class="card" hidden>
+    <div class="row">
+      <label>Ticker<input id="dT" value="ORCL" size="8"></label>
+      <label>FCF growth<input id="dG" value="0.08" size="6"></label>
+      <label>Terminal g<input id="dTg" value="0.025" size="6"></label>
+      <label>Years<input id="dY" value="5" size="3"></label>
+      <button onclick="runDCF()">Run DCF</button>
+    </div>
+    <div id="dOut"></div>
+  </section>
+
+  <section id="deal" class="card" hidden>
+    <div class="row" id="dealForm"></div>
+    <div class="row" style="margin-top:10px"><button onclick="runDeal()">Calculate</button></div>
+    <div id="aOut"></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS={revenueGrowth:'#2454e6',ebitdaMargins:'#16a34a',debtToEquity:'#f59e0b',enterpriseToEbitda:'#a855f7',freeCashflow:'#06b6d4'};
+const fmt=(n,d=2)=>n==null?'–':Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+const big=n=>n==null?'–':Math.abs(n)>=1e9?(n/1e9).toFixed(1)+'B':Math.abs(n)>=1e6?(n/1e6).toFixed(1)+'M':fmt(n,0);
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  ['screen','dcf','deal'].forEach(s=>$(s).hidden=s!==b.dataset.t);
+});
+
+async function post(path,body,out){
+  out.innerHTML='<p class="mut">Loading…</p>';
+  try{
+    const r=await fetch($('api').value.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!r.ok) throw new Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail));
+    return j;
+  }catch(e){out.innerHTML='<p class="err">'+e.message+' (is the API running and is the URL correct?)</p>';return null}
+}
+
+async function runScreen(){
+  const tickers=$('tk').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const d=await post('/screen',{tickers},$('sOut')); if(!d) return;
+  let h='<div class="wrap"><table><tr><th>#</th><th>Company</th><th>Mkt cap</th><th>Score</th><th>Why (contribution by factor)</th></tr>';
+  d.forEach((r,i)=>{
+    const segs=Object.entries(r.contributions).map(([k,v])=>`<span title="${k}: ${v}" style="width:${v}%;background:${COLORS[k]}"></span>`).join('');
+    h+=`<tr><td>${i+1}</td><td>${r.ticker} <span class="mut">${r.name||''}</span></td><td>${big(r.market_cap)}</td><td><b>${r.score}</b></td><td><div class="bar">${segs}</div></td></tr>`;
+  });
+  h+='</table></div><p class="mut" style="margin:10px 0 0">'+Object.entries(COLORS).map(([k,c])=>`<span style="color:${c}">■</span> ${k}`).join(' &nbsp; ')+'</p>';
+  $('sOut').innerHTML=h;
+}
+
+async function runDCF(){
+  const d=await post('/dcf',{ticker:$('dT').value.trim(),growth:+$('dG').value,terminal_growth:+$('dTg').value,years:+$('dY').value},$('dOut')); if(!d) return;
+  const grid=d.sensitivity_per_share, gs=[...new Set(Object.values(grid).flatMap(o=>Object.keys(o)))].sort();
+  const all=Object.values(grid).flatMap(o=>Object.values(o)),lo=Math.min(...all),hi=Math.max(...all);
+  let h=`<div class="kpi" style="margin:14px 0"><div><b>${fmt(d.per_share)}</b>Value / share</div><div><b>${big(d.enterprise_value)}</b>Enterprise value</div><div><b>${(d.wacc*100).toFixed(2)}%</b>WACC</div><div><b>${(d.terminal_share*100).toFixed(0)}%</b>Terminal share of EV</div></div>`;
+  h+='<p class="mut">Value per share: WACC (rows) × terminal growth (columns)</p><div class="wrap"><table><tr><th></th>'+gs.map(g=>`<th>${(g*100).toFixed(1)}%</th>`).join('')+'</tr>';
+  Object.entries(grid).forEach(([w,o])=>{
+    h+=`<tr><td>${(w*100).toFixed(2)}%</td>`+gs.map(g=>{const v=o[g],t=(v-lo)/((hi-lo)||1);return `<td style="background:rgba(36,84,230,${0.08+t*0.4})">${fmt(v)}</td>`}).join('')+'</tr>';
+  });
+  $('dOut').innerHTML=h+'</table></div>';
+}
+
+const DEAL=[['acq_ni','Acquirer net income',5e9],['acq_shares','Acquirer shares',1e9],['acq_price','Acquirer price',100],
+ ['tgt_ni','Target net income',5e8],['tgt_shares','Target shares',2e8],['tgt_price','Target price',40],
+ ['premium','Premium',0.3],['pct_cash','% cash',0.5],['cost_debt','Cost of debt',0.06],['tax','Tax rate',0.21],['synergies_pretax','Pre-tax synergies',1e8]];
+$('dealForm').innerHTML=DEAL.map(([k,l,v])=>`<label>${l}<input id="a_${k}" value="${v}" size="10"></label>`).join('');
+
+async function runDeal(){
+  const body={};DEAL.forEach(([k])=>body[k]=+$('a_'+k).value);
+  const d=await post('/accretion-dilution',body,$('aOut')); if(!d) return;
+  const acc=d.accretion_pct>=0;
+  $('aOut').innerHTML=`<div class="kpi" style="margin-top:14px"><div><b style="color:${acc?'#16a34a':'#d33'}">${acc?'+':''}${d.accretion_pct.toFixed(2)}%</b>${acc?'Accretive':'Dilutive'}</div><div><b>${fmt(d.standalone_eps)}</b>Standalone EPS</div><div><b>${fmt(d.pro_forma_eps)}</b>Pro forma EPS</div><div><b>${big(d.offer_equity_value)}</b>Offer equity value</div><div><b>${big(d.new_shares_issued)}</b>New shares issued</div></div>`;
+}
+</script>
+</body>
+</html>
