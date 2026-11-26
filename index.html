@@ -2,118 +2,150 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M&A Deal Screener</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CIN &amp; LLPIN checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&amp;family=Source+Serif+4:wght@600&amp;family=IBM+Plex+Mono:wght@500&amp;display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#141821;--mut:#6b7280;--line:#e5e7eb;--acc:#2454e6}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1217;--card:#181c24;--fg:#e8eaee;--mut:#9aa3b2;--line:#2a303b;--acc:#6f95ff}}
-*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card)}
-h1{font-size:17px;margin:0;flex:1}main{max-width:1000px;margin:0 auto;padding:20px}
-input,button,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
-button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.tab{background:none;color:var(--mut);border-radius:0;border-bottom:2px solid transparent}
-button.tab.on{color:var(--fg);border-color:var(--acc)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
-table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
-.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:120px;background:var(--line)}
-.err{color:#d33;padding:8px 0}.mut{color:var(--mut)}.kpi{display:flex;gap:24px;flex-wrap:wrap}.kpi div b{display:block;font-size:20px}
-.wrap{overflow-x:auto}
+:root{--bg:#f6f7f9;--surface:#fff;--ink:#16202e;--muted:#5d6877;--line:#dde2e9;--ok:#0b6b57;--ok-bg:#e3f3ee;--bad:#b0261c;--bad-bg:#fbe9e7;--warn:#8a5a00;--warn-bg:#fdf1d6;--accent:#1d3a6e;
+--s1:#1d3a6e;--s2:#0b6b57;--s3:#8a4b00;--s4:#6b2d7a;--s5:#8a1f3d;--s6:#3b4656;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151d;--surface:#192130;--ink:#e8edf4;--muted:#9aa6b6;--line:#2a3547;--ok:#5fd1b2;--ok-bg:#12332c;--bad:#ff8f84;--bad-bg:#3a1b19;--warn:#f0c15a;--warn-bg:#392c0f;--accent:#8fb2f0;--s1:#8fb2f0;--s2:#5fd1b2;--s3:#f0a95a;--s4:#d79be8;--s5:#f08aa5;--s6:#aab6c6}}
+:root[data-theme="dark"]{--bg:#10151d;--surface:#192130;--ink:#e8edf4;--muted:#9aa6b6;--line:#2a3547;--ok:#5fd1b2;--ok-bg:#12332c;--bad:#ff8f84;--bad-bg:#3a1b19;--warn:#f0c15a;--warn-bg:#392c0f;--accent:#8fb2f0;--s1:#8fb2f0;--s2:#5fd1b2;--s3:#f0a95a;--s4:#d79be8;--s5:#f08aa5;--s6:#aab6c6}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+header h1{font:600 clamp(28px,5vw,40px)/1.15 "Source Serif 4",Georgia,serif;margin:0 0 8px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.input-panel{position:sticky;top:16px}@media(max-width:820px){.input-panel{position:static}}
+label{font-weight:600;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:200px;max-height:50vh;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);color:var(--ink);font:500 15px/1.6 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em}
+textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.meta{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:600 14px "Public Sans",sans-serif;padding:10px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.hint{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.summary{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.summary .chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.empty{text-align:center;padding:48px 20px;color:var(--muted)}
+.empty h2{font:600 22px "Source Serif 4",serif;color:var(--ink);margin:0 0 8px}
+.anatomy{display:inline-flex;flex-wrap:wrap;gap:2px 0;justify-content:center;font:500 18px "IBM Plex Mono",monospace;margin:14px 0 4px}
+.seg{padding:2px 4px;border-bottom:3px solid currentColor}
+.legend{font-size:14px;max-width:46ch;margin:12px auto 0}
+.res{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:10px;padding:14px 16px;overflow:hidden}
+.card.bad{border-left-color:var(--bad)}.card.warn{border-left-color:var(--warn)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.id{font:500 17px "IBM Plex Mono",monospace;letter-spacing:.03em;overflow-wrap:anywhere}
+.badge{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.bad .badge{background:var(--bad-bg);color:var(--bad)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;margin:12px 0 0}
+dt{font-size:13px;color:var(--muted)}dd{margin:0;font-weight:500}
+ul.errs{margin:10px 0 0;padding-left:20px;color:var(--bad)}ul.errs li{margin:2px 0}
+.note{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:14px}
+.cap{margin-top:12px;color:var(--muted);font-size:14px}
+footer{margin-top:40px;color:var(--muted);font-size:14px;max-width:70ch}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
-  <h1>M&amp;A Deal Screener</h1>
-  <label style="flex-direction:row;align-items:center">API&nbsp;<input id="api" value="http://localhost:8000" size="28"></label>
+<h1>Check any CIN or LLPIN</h1>
+<p>Paste company and LLP numbers, one per line. See at a glance whether each is well formed and what it tells you.</p>
 </header>
-<main>
-  <div>
-    <button class="tab on" data-t="screen">Screen</button>
-    <button class="tab" data-t="dcf">DCF</button>
-    <button class="tab" data-t="deal">Accretion / Dilution</button>
-  </div>
-
-  <section id="screen" class="card">
-    <div class="row">
-      <label style="flex:1">Tickers (comma-separated)<input id="tk" value="MSFT,ORCL,CRM,ADBE,SAP,NOW,INTU"></label>
-      <button onclick="runScreen()">Rank targets</button>
-    </div>
-    <div id="sOut"></div>
-  </section>
-
-  <section id="dcf" class="card" hidden>
-    <div class="row">
-      <label>Ticker<input id="dT" value="ORCL" size="8"></label>
-      <label>FCF growth<input id="dG" value="0.08" size="6"></label>
-      <label>Terminal g<input id="dTg" value="0.025" size="6"></label>
-      <label>Years<input id="dY" value="5" size="3"></label>
-      <button onclick="runDCF()">Run DCF</button>
-    </div>
-    <div id="dOut"></div>
-  </section>
-
-  <section id="deal" class="card" hidden>
-    <div class="row" id="dealForm"></div>
-    <div class="row" style="margin-top:10px"><button onclick="runDeal()">Calculate</button></div>
-    <div id="aOut"></div>
-  </section>
+<main class="grid">
+<section class="panel input-panel" aria-label="Input">
+<label for="in">Numbers to check</label>
+<textarea id="in" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="L17110MH1973PLC019786&#10;AAA-1234"></textarea>
+<div class="meta"><span id="count">0 lines</span><span>Format is checked, not the register</span></div>
+<div class="row">
+<button class="primary" id="sample" type="button">Try examples</button>
+<button id="clear" type="button">Clear</button>
+</div>
+<p class="hint">A CIN has 21 characters. An LLPIN looks like AAA-1234. Spaces and lowercase are fine.</p>
+</section>
+<section aria-live="polite" aria-label="Results" id="out"></section>
 </main>
+<footer>This page checks the structure of each number against the MCA format. It cannot confirm that a company or LLP is registered, or that it is still active. For that, look it up on FileSure.</footer>
+</div>
 <script>
-const $=id=>document.getElementById(id);
-const COLORS={revenueGrowth:'#2454e6',ebitdaMargins:'#16a34a',debtToEquity:'#f59e0b',enterpriseToEbitda:'#a855f7',freeCashflow:'#06b6d4'};
-const fmt=(n,d=2)=>n==null?'–':Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
-const big=n=>n==null?'–':Math.abs(n)>=1e9?(n/1e9).toFixed(1)+'B':Math.abs(n)>=1e6?(n/1e6).toFixed(1)+'M':fmt(n,0);
-
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
-  ['screen','dcf','deal'].forEach(s=>$(s).hidden=s!==b.dataset.t);
-});
-
-async function post(path,body,out){
-  out.innerHTML='<p class="mut">Loading…</p>';
-  try{
-    const r=await fetch($('api').value.replace(/\/$/,'')+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const j=await r.json();
-    if(!r.ok) throw new Error(typeof j.detail==='string'?j.detail:JSON.stringify(j.detail));
-    return j;
-  }catch(e){out.innerHTML='<p class="err">'+e.message+' (is the API running and is the URL correct?)</p>';return null}
-}
-
-async function runScreen(){
-  const tickers=$('tk').value.split(',').map(s=>s.trim()).filter(Boolean);
-  const d=await post('/screen',{tickers},$('sOut')); if(!d) return;
-  let h='<div class="wrap"><table><tr><th>#</th><th>Company</th><th>Mkt cap</th><th>Score</th><th>Why (contribution by factor)</th></tr>';
-  d.forEach((r,i)=>{
-    const segs=Object.entries(r.contributions).map(([k,v])=>`<span title="${k}: ${v}" style="width:${v}%;background:${COLORS[k]}"></span>`).join('');
-    h+=`<tr><td>${i+1}</td><td>${r.ticker} <span class="mut">${r.name||''}</span></td><td>${big(r.market_cap)}</td><td><b>${r.score}</b></td><td><div class="bar">${segs}</div></td></tr>`;
-  });
-  h+='</table></div><p class="mut" style="margin:10px 0 0">'+Object.entries(COLORS).map(([k,c])=>`<span style="color:${c}">■</span> ${k}`).join(' &nbsp; ')+'</p>';
-  $('sOut').innerHTML=h;
-}
-
-async function runDCF(){
-  const d=await post('/dcf',{ticker:$('dT').value.trim(),growth:+$('dG').value,terminal_growth:+$('dTg').value,years:+$('dY').value},$('dOut')); if(!d) return;
-  const grid=d.sensitivity_per_share, gs=[...new Set(Object.values(grid).flatMap(o=>Object.keys(o)))].sort();
-  const all=Object.values(grid).flatMap(o=>Object.values(o)),lo=Math.min(...all),hi=Math.max(...all);
-  let h=`<div class="kpi" style="margin:14px 0"><div><b>${fmt(d.per_share)}</b>Value / share</div><div><b>${big(d.enterprise_value)}</b>Enterprise value</div><div><b>${(d.wacc*100).toFixed(2)}%</b>WACC</div><div><b>${(d.terminal_share*100).toFixed(0)}%</b>Terminal share of EV</div></div>`;
-  h+='<p class="mut">Value per share: WACC (rows) × terminal growth (columns)</p><div class="wrap"><table><tr><th></th>'+gs.map(g=>`<th>${(g*100).toFixed(1)}%</th>`).join('')+'</tr>';
-  Object.entries(grid).forEach(([w,o])=>{
-    h+=`<tr><td>${(w*100).toFixed(2)}%</td>`+gs.map(g=>{const v=o[g],t=(v-lo)/((hi-lo)||1);return `<td style="background:rgba(36,84,230,${0.08+t*0.4})">${fmt(v)}</td>`}).join('')+'</tr>';
-  });
-  $('dOut').innerHTML=h+'</table></div>';
-}
-
-const DEAL=[['acq_ni','Acquirer net income',5e9],['acq_shares','Acquirer shares',1e9],['acq_price','Acquirer price',100],
- ['tgt_ni','Target net income',5e8],['tgt_shares','Target shares',2e8],['tgt_price','Target price',40],
- ['premium','Premium',0.3],['pct_cash','% cash',0.5],['cost_debt','Cost of debt',0.06],['tax','Tax rate',0.21],['synergies_pretax','Pre-tax synergies',1e8]];
-$('dealForm').innerHTML=DEAL.map(([k,l,v])=>`<label>${l}<input id="a_${k}" value="${v}" size="10"></label>`).join('');
-
-async function runDeal(){
-  const body={};DEAL.forEach(([k])=>body[k]=+$('a_'+k).value);
-  const d=await post('/accretion-dilution',body,$('aOut')); if(!d) return;
-  const acc=d.accretion_pct>=0;
-  $('aOut').innerHTML=`<div class="kpi" style="margin-top:14px"><div><b style="color:${acc?'#16a34a':'#d33'}">${acc?'+':''}${d.accretion_pct.toFixed(2)}%</b>${acc?'Accretive':'Dilutive'}</div><div><b>${fmt(d.standalone_eps)}</b>Standalone EPS</div><div><b>${fmt(d.pro_forma_eps)}</b>Pro forma EPS</div><div><b>${big(d.offer_equity_value)}</b>Offer equity value</div><div><b>${big(d.new_shares_issued)}</b>New shares issued</div></div>`;
-}
+(function(){
+var STATES={AN:"Andaman & Nicobar Islands",AP:"Andhra Pradesh",AR:"Arunachal Pradesh",AS:"Assam",BR:"Bihar",CH:"Chandigarh",CT:"Chhattisgarh",DD:"Daman & Diu",DL:"Delhi",DN:"Dadra & Nagar Haveli",GA:"Goa",GJ:"Gujarat",HP:"Himachal Pradesh",HR:"Haryana",JH:"Jharkhand",JK:"Jammu & Kashmir",KA:"Karnataka",KL:"Kerala",LA:"Ladakh",LD:"Lakshadweep",MH:"Maharashtra",ML:"Meghalaya",MN:"Manipur",MP:"Madhya Pradesh",MZ:"Mizoram",NL:"Nagaland",OR:"Odisha",PB:"Punjab",PY:"Puducherry",RJ:"Rajasthan",SK:"Sikkim",TG:"Telangana",TN:"Tamil Nadu",TR:"Tripura",UP:"Uttar Pradesh",UT:"Uttarakhand",WB:"West Bengal"};
+var TYPES={PLC:"Public limited company",PTC:"Private limited company",OPC:"One person company",GOI:"Government company (Central)",SGC:"Government company (State)",FTC:"Subsidiary of a foreign company",FLC:"Financial lease company",GAP:"Guarantee & association company (public)",GAT:"Guarantee & association company (private)",NPL:"Not-for-profit company (Section 8)",ULL:"Unlimited company (public)",ULT:"Unlimited company (private)"};
+var YEAR=new Date().getFullYear(),MAXLINES=2000;
+var EX="L17110MH1973PLC019786\nU72900KA2015PTC081234\nAAA-1234\nU74999DL2020OPC123456\nL17110XX1973PLC019786\nU1234MH2010PTC1\nAB-12";
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function show(c){return c===""?"(empty)":"“"+c+"”"}
+function check(raw){
+ var s=raw.replace(/\s+/g,"").toUpperCase(),r={raw:raw.trim(),id:s,errs:[],warns:[]};
+ if(/^[A-Z]{3}-?\d{4}$/.test(s)){
+  r.kind="LLP";
+  if(s.indexOf("-")<0){r.errs.push("An LLPIN has a hyphen after the third letter: "+s.slice(0,3)+"-"+s.slice(3));s=s.slice(0,3)+"-"+s.slice(3);r.id=s}
+  r.valid=!r.errs.length;r.f={kind:"LLP",listing:"LLPs are not listed",state:"Not part of an LLPIN",year:"Not part of an LLPIN",type:"Limited liability partnership"};
+  return r}
+ if(s.length!==21){
+  r.kind="?";
+  var hint=/^[A-Z]{1,3}-?\d{1,4}$/.test(s)||/^[A-Z]{3}-/.test(s)?"An LLPIN is 3 letters, a hyphen and 4 digits (AAA-1234).":"A CIN has exactly 21 characters.";
+  r.errs.push("Length is "+s.length+" characters. "+hint);r.valid=false;return r}
+ r.kind="Company";var p=[s[0],s.slice(1,6),s.slice(6,8),s.slice(8,12),s.slice(12,15),s.slice(15)];r.parts=p;
+ if(!/^[LU]$/.test(p[0]))r.errs.push("Character 1 must be L (listed) or U (unlisted), found "+show(p[0]));
+ if(!/^\d{5}$/.test(p[1]))r.errs.push("Characters 2–6 (industry code) must be 5 digits, found "+show(p[1]));
+ if(!STATES[p[2]])r.errs.push("Characters 7–8 are not a known state code, found "+show(p[2]));
+ var y=+p[3];
+ if(!/^\d{4}$/.test(p[3]))r.errs.push("Characters 9–12 (year) must be 4 digits, found "+show(p[3]));
+ else if(y<1850||y>YEAR)r.errs.push("Year of incorporation "+y+" is outside 1850–"+YEAR);
+ if(!TYPES[p[4]])r.errs.push("Characters 13–15 are not a known company type, found "+show(p[4]));
+ if(!/^\d{6}$/.test(p[5]))r.errs.push("Characters 16–21 (registration number) must be 6 digits, found "+show(p[5]));
+ r.valid=!r.errs.length;
+ if(/^[LU]$/.test(p[0])&&TYPES[p[4]]){
+  r.f={kind:"Company",listing:p[0]==="L"?"Listed":"Unlisted",state:STATES[p[2]]||"Unknown",year:/^\d{4}$/.test(p[3])?p[3]:"Unknown",type:TYPES[p[4]]||"Unknown",nic:p[1],reg:p[5]};
+  if(p[0]==="L"&&/^(PTC|OPC|GAT|ULT)$/.test(p[4]))r.warns.push("Private companies cannot be listed on a stock exchange, so check the L and the "+p[4]+" in this number.");
+  if(p[2]==="DN"&&y>2020)r.warns.push("Dadra & Nagar Haveli merged with Daman & Diu in 2020. A newer number would usually carry DD.");
+ }
+ return r}
+var CL=["s1","s2","s3","s4","s5","s6"],LB=["Listing","Industry","State","Year","Type","Reg. no."];
+function anatomy(parts){return '<div class="anatomy" aria-hidden="true">'+parts.map(function(x,i){return '<span class="seg" style="color:var(--'+CL[i]+')">'+esc(x)+'</span>'}).join("")+'</div>'}
+function card(r){
+ var cls=r.valid?(r.warns.length?"card warn":"card"):"card bad",h='<li class="'+cls+'"><div class="top"><span class="id">'+esc(r.id||"(blank)")+'</span><span class="badge">'+(r.valid?"Valid format":"Not valid")+'</span></div>';
+ if(r.parts)h+=anatomy(r.parts);
+ if(r.errs.length)h+='<ul class="errs">'+r.errs.map(function(e){return"<li>"+esc(e)+"</li>"}).join("")+"</ul>";
+ if(r.f){var f=r.f,items=[["Kind",f.kind==="LLP"?"LLP":"Company"],["Type",f.type],["Listing",f.listing],["State",f.state],["Incorporated",f.year]];
+  if(f.nic)items.push(["Industry code",f.nic],["Registration no.",f.reg]);
+  h+="<dl>"+items.map(function(i){return"<div><dt>"+i[0]+"</dt><dd>"+esc(i[1])+"</dd></div>"}).join("")+"</dl>"}
+ r.warns.forEach(function(w){h+='<div class="note">'+esc(w)+"</div>"});
+ return h+"</li>"}
+var inp=document.getElementById("in"),out=document.getElementById("out"),cnt=document.getElementById("count"),results=[],filter="all",t;
+function empty(){out.innerHTML='<div class="panel empty"><h2>Paste a list to begin</h2><p>Each line is read as a CIN (company) or an LLPIN (LLP). This is how a CIN breaks down:</p><div class="anatomy" aria-hidden="true">'+"L|17110|MH|1973|PLC|019786".split("|").map(function(x,i){return'<span class="seg" style="color:var(--'+CL[i]+')">'+x+"</span>"}).join("")+'</div><p class="legend">Listed or unlisted, industry code, state, year, company type, registration number. Or press <strong>Try examples</strong>.</p></div>'}
+function render(){
+ var lines=inp.value.split(/\r?\n/).filter(function(l){return l.trim()}),seen={},over=lines.length>MAXLINES,dups=0;
+ cnt.textContent=lines.length+(lines.length===1?" line":" lines");
+ if(!lines.length){results=[];empty();return}
+ results=[];lines.slice(0,MAXLINES).forEach(function(l){var r=check(l);if(seen[r.id]){dups++;return}seen[r.id]=1;results.push(r)});
+ var ok=results.filter(function(r){return r.valid}).length,bad=results.length-ok;
+ var shown=results.filter(function(r){return filter==="all"||(filter==="ok"?r.valid:!r.valid)});
+ var h='<div class="summary"><div class="chips"><button data-f="all" aria-pressed="'+(filter==="all")+'">All '+results.length+'</button><button data-f="ok" aria-pressed="'+(filter==="ok")+'">Valid '+ok+'</button><button data-f="bad" aria-pressed="'+(filter==="bad")+'">Not valid '+bad+'</button></div><button id="csv" type="button">Copy as CSV</button></div>';
+ h+='<ul class="res">'+shown.map(card).join("")+"</ul>";
+ if(!shown.length)h+='<div class="panel empty"><p>Nothing in this filter.</p></div>';
+ if(dups)h+='<p class="cap">'+dups+" repeated "+(dups===1?"line was":"lines were")+" shown once.</p>";
+ if(over)h+='<p class="cap">Only the first '+MAXLINES+" lines were checked.</p>";
+ out.innerHTML=h}
+inp.addEventListener("input",function(){clearTimeout(t);t=setTimeout(render,150)});
+document.getElementById("sample").onclick=function(){inp.value=EX;filter="all";render()};
+document.getElementById("clear").onclick=function(){inp.value="";filter="all";render();inp.focus()};
+out.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.f){filter=b.dataset.f;render();return}
+ if(b.id==="csv"){var q=function(v){return'"'+String(v==null?"":v).replace(/"/g,'""')+'"'},rows=[["input","valid","kind","listing","state","year","type","problems"].map(q).join(",")];
+  results.forEach(function(r){var f=r.f||{};rows.push([r.id,r.valid?"yes":"no",f.kind||"",f.listing||"",f.state||"",f.year||"",f.type||"",r.errs.join("; ")].map(q).join(","))});
+  var txt=rows.join("\n"),done=function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy as CSV"},1500)};
+  try{navigator.clipboard.writeText(txt).then(done,function(){b.textContent="Copy blocked"})}catch(x){b.textContent="Copy blocked"}}});
+empty();
+})();
 </script>
 </body>
 </html>
